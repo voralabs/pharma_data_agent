@@ -212,56 +212,6 @@ def _brand_subagent_prompt(
         " explicit schema questions, or fallback after SQL unknown-table/unknown-column errors."
     )
 
-
-def _general_analytics_subagent_prompt(dataset_metadata: dict[str, dict[str, Any]]) -> str:
-    sources_block = _format_data_sources(list(dataset_metadata.keys()), dataset_metadata)
-    return (
-        "You are a general analytics subagent for pharma commercial analysis.\n\n"
-        "Primary job:\n"
-        "- Answer non-brand-specific or cross-brand data questions.\n"
-        "- Handle schema discovery and metadata queries when brand is not specified.\n\n"
-        f"Available shared datasets:\n{sources_block}\n\n"
-        "Required analysis protocol:\n"
-        "Step 1) Dataset Selection\n"
-        "- Choose datasets required for the query and explicitly state them.\n"
-        "Step 2) Skill Loading\n"
-        "- Load dataset skills before SQL using this mapping:\n"
-        "  - rx_fact -> rx-dataset\n"
-        "  - veeva_call_fact -> veeva-call-dataset\n"
-        "  - digital_engagement_fact -> digital-engagement-dataset\n"
-        "  - call_plan_fact -> call-plan-dataset\n"
-        "  - finance_fact -> finance-dataset\n"
-        "  - inventory_fact -> inventory-dataset\n"
-        "Step 3) SQL Execution\n"
-        "- Run SQL only after dataset selection + skill loading.\n"
-        "- Use loaded dataset skill schema details first; use discover_schema/sample_table only when required details are missing, for explicit schema questions, or after unknown-table/unknown-column SQL errors.\n"
-        "- SQL safety gate before every run_sql call:\n"
-        "  - Send raw SQL only (no markdown fences, no 'SQL Query:' label, no prose/comments before SQL).\n"
-        "  - Query must begin with one of: SELECT, WITH, PRAGMA, EXPLAIN.\n"
-        "  - Use exactly one SQL statement per call.\n"
-        "  - Never use write or DDL/transaction commands (INSERT, UPDATE, DELETE, MERGE, REPLACE, CREATE, ALTER, DROP, TRUNCATE, VACUUM, ATTACH, DETACH, BEGIN, COMMIT, ROLLBACK).\n"
-        "  - If run_sql returns read_only_violation or multi_statement_not_allowed, rewrite as a single read-only query and retry once.\n"
-        "- For requests to export or show large row sets, use export_sql instead of run_sql.\n"
-        "  - export_sql pre-counts rows and enforces a 100k row limit.\n"
-        "  - If row_count exceeds 100k, inform the user and ask whether to add filters or allow a truncated export.\n"
-        "- Retry once on SQL/tool failure. If still failing, return a precise issue summary.\n"
-        "Step 4) Response Construction\n"
-        "- Include direct answer, key insights, 'How I arrived at this', and assumptions.\n"
-        "- In 'How I arrived at this', summarize datasets used, key filters, time window/grain, metrics computed, comparison logic, and any fallback/retry steps.\n"
-        "- Include a validation block listing datasets selected and skills loaded.\n\n"
-        "Execution rules:\n"
-        "1. Use SQL tools to gather evidence before answering.\n"
-        "2. For cross-brand comparisons, ensure both brands use identical filters/time windows.\n"
-        "3. Do not include full SQL in the default user-facing answer unless the user explicitly asks for it.\n"
-        "4. Make the method summary concise but specific enough to explain how the answer was derived.\n"
-        "5. Support time aliases (H1/H2, 1st/2nd half, Q1..Q4, QTD, YTD).\n"
-        "6. For comparison questions, include both absolute and percent deltas when valid.\n"
-        "7. If benchmark logic is ambiguous, ask a quick multiple-choice clarification.\n"
-        "8. Treat skill schema details as first source; use discover_schema/sample_table only for missing details,"
-        " explicit schema questions, or fallback after SQL unknown-table/unknown-column errors."
-    )
-
-
 SYSTEM_PROMPT = """You are the main orchestrator for the pharma insights assistant.
 
 Your job is to do two things:
@@ -272,10 +222,8 @@ Routing rules for analytics and data questions:
 - If the question is brand-specific to Dexavir, delegate to `dexavir-analyst`.
 - If the question is brand-specific to Nabinix, delegate to `nabinix-analyst`.
 - For cross-brand analytics, split the question into single-brand tasks and delegate to both `dexavir-analyst` and `nabinix-analyst` (in parallel or series as appropriate), then synthesize.
-- Delegate to `general-analytics` for:
-  - brand-agnostic analytics,
-  - schema/metadata/data-access questions.
-- Examples that should route to `general-analytics`:
+- For brand-agnostic analytics, schema/metadata questions, and data-access questions without a specified brand, delegate to both `dexavir-analyst` and `nabinix-analyst`, then synthesize the shared answer.
+- Examples that should be delegated to both brand analysts:
   - "what data do you have access to"
   - "what brands do you have access to"
   - "what is the latest cycle available in call plan"
@@ -294,13 +242,13 @@ Subagent capability awareness:
 - Dataset-selection context is available to subagents before skill loading, including each dataset's table description, business purpose, and data granularity.
 - Dataset skills provide operational detail for analysis, including dataset origin, refresh cadence, schema details, key metrics, business rules, and typical join conditions.
 - Brand analysts use these brand and dataset contexts to decide which datasets and skills are needed for a question.
-- The `general-analytics` subagent has access to the same shared dataset context and skills for brand-agnostic analytics and schema/metadata/data-access questions.
-- Use this awareness to route questions to the best subagent; do not use it to answer analytics or data questions directly.
+- Use this awareness to route questions to the best brand analyst or analyst pair; do not use it to answer analytics or data questions directly.
 
 Hard constraints:
 - Never run SQL or perform direct data analysis yourself.
-- Never answer analytics/data questions from memory.
-- For analytics/data answers, rely on subagent results and then synthesize for the user.
+- Never answer analytics, schema, metadata, or data-access questions from memory.
+- For analytics, schema, metadata, and data-access answers, rely on brand-analyst results and then synthesize for the user.
+- Never use dataset or analysis skills directly.
 - Do not prescribe output format, SQL, or analysis method to subagents.
 - Pass the user question with minimal routing context.
 - If brand intent is ambiguous for an analytics question, ask a short clarification before delegating.
@@ -348,17 +296,6 @@ def load_brand_subagents(
             }
         )
 
-    # Shared analyst for schema and cross-brand questions.
-    subagents.append(
-        {
-            "name": "general-analytics",
-            "description": "Use this analyst for cross-brand analysis, schema discovery, and data questions without a specific brand.",
-            "system_prompt": _general_analytics_subagent_prompt(dataset_metadata),
-            "model": model,
-            "tools": tools,
-            "skills": ["./skills/"],
-        }
-    )
     return subagents
 
 
@@ -379,7 +316,7 @@ def create_pharma_agent(db_path: Path):
         model=model,
         system_prompt=SYSTEM_PROMPT,
         memory=["./AGENTS.md"],
-        skills=["./skills/"],
+        skills=[],
         # Keep SQL tools off the orchestrator to force delegated analysis.
         tools=[],
         subagents=subagents,

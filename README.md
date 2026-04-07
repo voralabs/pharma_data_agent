@@ -6,7 +6,7 @@ This MVP is intentionally simple:
 - single-user local workflow,
 - CSV dummy data generated with realistic patterns,
 - SQLite backend,
-- orchestrator + subagents (Dexavir, Nabinix, general-analytics),
+- orchestrator + subagents (Dexavir, Nabinix),
 - shared datasets only (no brand-unique datasets in MVP),
 - SQL tools with practical error handling.
 
@@ -46,7 +46,7 @@ pharma-insights-agent/
 
 1. Create environment and install:
 ```bash
-cd examples/pharma-insights-agent
+cd /Users/shyamvora/Documents/GitHub\ Repos/pharma_data_agent
 uv venv --python 3.11
 source .venv/bin/activate
 uv pip install -e .
@@ -104,9 +104,11 @@ In `standard`/`debug`, each turn prints:
 
 ## Delegation Architecture
 - The orchestrator does not have direct SQL tools.
+- The orchestrator does not load dataset or analysis skills.
 - SQL/data work is delegated to subagents via `task`.
 - Brand-specific queries should route to `dexavir-analyst` or `nabinix-analyst`.
-- Cross-brand and schema/metadata queries should route to `general-analytics`.
+- Cross-brand analytics should be split across both brand analysts and synthesized by the orchestrator.
+- Brand-agnostic analytics, schema/metadata questions, and data-access questions should also be delegated to both brand analysts and synthesized by the orchestrator.
 - Dataset skills are the default schema source for analysis queries; schema tools are fallback-only.
 - Subagents are responsible for:
   1) dataset selection
