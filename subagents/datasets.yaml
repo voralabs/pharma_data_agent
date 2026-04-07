@@ -1,0 +1,84 @@
+datasets:
+  brand_dim:
+    table_description: Brand dimension table with brand names, therapy areas, competitor labels, and launch year metadata.
+    business_purpose:
+      - Resolve brand IDs to user-facing brand names and category context.
+      - Support brand filtering, therapeutic area context, and competitor references.
+    data_granularity: One row per brand.
+
+  hcp_dim:
+    table_description: Healthcare provider dimension table with target tier, specialty, and territory assignment.
+    business_purpose:
+      - Enrich fact tables with HCP segment attributes such as tier and specialty.
+      - Support tier-level, specialty-level, and territory-linked analysis.
+    data_granularity: One row per HCP.
+
+  calendar_dim:
+    table_description: Calendar dimension table with month, quarter, half-year, and year attributes.
+    business_purpose:
+      - Normalize time filters and aliases such as Q1, H2, QTD, and YTD.
+      - Support consistent period grouping across month-grain fact tables.
+    data_granularity: One row per month_start.
+
+  rep_dim:
+    table_description: Sales representative dimension table with rep name, territory, region, and hire date metadata.
+    business_purpose:
+      - Enrich activity tables with rep and region context.
+      - Support rep-level and region-level field force analysis.
+    data_granularity: One row per sales rep.
+
+  territory_dim:
+    table_description: Territory dimension table with territory and region labels.
+    business_purpose:
+      - Translate territory IDs into reporting regions and territory names.
+      - Support territory and region rollups for supply and field analysis.
+    data_granularity: One row per territory.
+
+  brand_rep_assignment:
+    table_description: Brand-to-rep assignment table that tracks which reps are aligned to each brand over time.
+    business_purpose:
+      - Measure assigned field force coverage separately from active calling behavior.
+      - Support brand-level rep coverage and alignment analysis.
+    data_granularity: One row per brand, rep, and assignment period.
+
+  rx_fact:
+    table_description: Prescription fact table with monthly TRx and NBRx at HCP-brand level.
+    business_purpose:
+      - Measure prescribing demand and initiation trends.
+      - Support TRx, NBRx, HCP depth, and HCP breadth analysis.
+    data_granularity: One row per HCP, brand, and month.
+
+  veeva_call_fact:
+    table_description: Veeva CRM call activity table for field interactions with HCPs.
+    business_purpose:
+      - Measure field execution volume, reach, frequency, and channel mix.
+      - Support rep activity and HCP coverage analysis.
+    data_granularity: One row per rep, HCP, brand, and month.
+
+  digital_engagement_fact:
+    table_description: Digital promotion activity table with impressions and engagement by channel.
+    business_purpose:
+      - Measure digital reach and engagement trends.
+      - Support channel mix and digital activity analysis.
+    data_granularity: One row per HCP, brand, channel, and month.
+
+  call_plan_fact:
+    table_description: Call planning table with targeting cycles, planned calls, and priority tiers.
+    business_purpose:
+      - Measure planned field effort and targeting strategy.
+      - Support latest-cycle, target coverage, and plan-vs-actual context.
+    data_granularity: One row per HCP, rep, brand, and cycle.
+
+  finance_fact:
+    table_description: Brand-level financial table with gross sales, net sales, and promotional spend.
+    business_purpose:
+      - Measure financial performance and investment trends.
+      - Support gross sales, net sales, and promo intensity analysis.
+    data_granularity: One row per brand and month.
+
+  inventory_fact:
+    table_description: Supply-side inventory table with on-hand units, shipments, and stockout days.
+    business_purpose:
+      - Measure supply availability and shipment trends.
+      - Support demand interpretation with stock constraint context.
+    data_granularity: One row per brand, territory, and month.

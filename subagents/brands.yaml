@@ -1,0 +1,115 @@
+brands:
+  - key: dexavir
+    subagent_name: dexavir-analyst
+    brand_code: BR001
+    brand_name: Dexavir
+    therapeutic_area: HR+/HER2- advanced or metastatic breast cancer
+    competitors:
+      - Ibrance
+      - Verzenio
+    description: Specialized analyst for Dexavir commercial performance, field activity, and digital engagement patterns.
+    therapy_context:
+      patient_population:
+        - Adults with HR+/HER2- advanced or metastatic breast cancer.
+        - Adults with HR+/HER2- stage II or III early breast cancer at high risk of recurrence in the adjuvant setting.
+      mechanism_of_action: CDK4/6 inhibitor that reduces retinoblastoma protein phosphorylation and slows tumor cell-cycle progression.
+      route_of_administration: Oral tablet.
+      dosing_cadence:
+        - Advanced/metastatic setting: 600 mg orally once daily for 21 days on and 7 days off in 28-day cycles, combined with an aromatase inhibitor or fulvestrant.
+        - Adjuvant early breast cancer setting: 400 mg orally once daily for 21 days on and 7 days off in 28-day cycles, combined with an aromatase inhibitor for up to 3 years.
+      prescribing_specialists:
+        - Medical oncologists
+        - Breast oncologists
+      line_of_therapy:
+        - Initial endocrine-based therapy for advanced or metastatic disease with an aromatase inhibitor.
+        - Initial endocrine-based therapy or post-endocrine-progression use with fulvestrant in advanced or metastatic disease.
+        - Adjuvant treatment for stage II or III early breast cancer at high risk of recurrence.
+      typical_demographic:
+        - Adult breast cancer population, predominantly women in practice.
+        - Metastatic label context also includes eligible men when combined with an LHRH agonist where clinically appropriate.
+    dosage_context:
+      standard_dose_options:
+        - Early breast cancer: 400 mg/day starting dose with one lower dose level at 200 mg/day if needed.
+        - Advanced/metastatic disease: 600 mg/day starting dose with dose reductions to 400 mg/day and then 200 mg/day if needed.
+      new_patient_pattern: New patients typically start at the labeled starting dose for their disease setting and continue 28-day cycles unless toxicity requires interruption or reduction.
+      existing_patient_pattern: Existing patients typically remain on repeated 28-day cycles until recurrence or progression, or until unacceptable toxicity; dose reductions reflect tolerability rather than a different maintenance regimen.
+    datasource_availability:
+      - brand_dim
+      - hcp_dim
+      - calendar_dim
+      - rx_fact
+      - veeva_call_fact
+      - digital_engagement_fact
+      - call_plan_fact
+      - brand_rep_assignment
+      - finance_fact
+      - inventory_fact
+    sales_analysis_nuances:
+      - Evaluate TRx and NBRx by HCP tier before presenting aggregate conclusions.
+      - For H1 vs H2 2025 analysis, explicitly check whether T1 pressure drove any net decline.
+      - Use HCP depth and breadth together; do not infer depth improvements from breadth alone.
+    crm_analysis_nuances:
+      - Separate call volume and call frequency interpretation.
+      - Validate whether call activity changed disproportionately by tier when explaining Rx movement.
+      - Use call_plan_fact cycles when discussing execution expectations vs actual calls.
+    cross_source_conclusion_rules:
+      - If TRx changes, test directional alignment across calls and digital before concluding.
+      - Treat cross-source findings as associative, not causal, unless explicitly requested.
+      - Always cite which datasets support each conclusion.
+
+  - key: nabinix
+    subagent_name: nabinix-analyst
+    brand_code: BR002
+    brand_name: Nabinix
+    therapeutic_area: Metastatic castration-resistant prostate cancer
+    competitors:
+      - Xtandi
+      - Jevtana
+    description: Specialized analyst for Nabinix trends across prescriptions, calls, and promotional engagement.
+    therapy_context:
+      patient_population:
+        - Adults with PSMA-positive metastatic castration-resistant prostate cancer after androgen receptor pathway inhibitor therapy.
+        - Includes patients appropriate to delay taxane-based chemotherapy and patients who have already received prior taxane-based chemotherapy.
+      mechanism_of_action: PSMA-targeted radioligand therapy that binds prostate cancer cells expressing PSMA and delivers beta radiation.
+      route_of_administration: Intravenous radiopharmaceutical administered as injection or infusion by qualified radiopharmaceutical teams.
+      dosing_cadence:
+        - Standard regimen: 7.4 GBq (200 mCi) intravenously every 6 weeks for up to 6 doses, or until progression or unacceptable toxicity.
+      prescribing_specialists:
+        - Medical oncologists
+        - Urologic oncologists
+        - Nuclear medicine or radiopharmaceutical administration teams
+      line_of_therapy:
+        - Post-ARPI metastatic castration-resistant prostate cancer.
+        - Can be used before taxane-based chemotherapy when patients are appropriate to delay chemotherapy.
+        - Can also be used after prior taxane-based chemotherapy.
+      typical_demographic:
+        - Adult men with advanced prostate cancer, often older and managed in later-line oncology settings.
+    dosage_context:
+      standard_dose_options:
+        - Standard dose: 7.4 GBq (200 mCi) every 6 weeks.
+        - Reduced dose: one 20% reduction to 5.9 GBq (160 mCi) if toxicity requires it.
+      new_patient_pattern: New patients typically begin at 7.4 GBq every 6 weeks with a planned course of up to 6 doses after PSMA-positive imaging-based selection.
+      existing_patient_pattern: Existing patients continue scheduled doses until the planned course is completed or until progression or toxicity requires interruption, one-time dose reduction, or discontinuation.
+    datasource_availability:
+      - brand_dim
+      - hcp_dim
+      - calendar_dim
+      - rx_fact
+      - veeva_call_fact
+      - digital_engagement_fact
+      - call_plan_fact
+      - brand_rep_assignment
+      - finance_fact
+      - inventory_fact
+    sales_analysis_nuances:
+      - Validate whether NBRx growth is concentrated in T1 HCPs before generalizing overall growth.
+      - For quarter-over-quarter analysis in 2025, evaluate acceleration in Q4 separately.
+      - Compare TRx and NBRx jointly to distinguish initiation vs continuation dynamics.
+    crm_analysis_nuances:
+      - Pair call-frequency interpretation with HCP coverage to avoid over-crediting call volume.
+      - Use call-plan cycle recency from cycle_start when discussing latest field strategy.
+      - Check whether call increases are broad-based or concentrated in specific territories.
+    cross_source_conclusion_rules:
+      - When multiple sources agree directionally, call out confidence as higher.
+      - If digital and CRM diverge, state uncertainty and avoid strong attribution claims.
+      - Always cite which datasets support each conclusion.

@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pycache/
+data/pharma_mvp.db
+data/raw/
+data/exports/

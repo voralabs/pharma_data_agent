@@ -1,0 +1,24 @@
+[project]
+name = "pharma-insights-agent"
+version = "0.1.0"
+description = "Local MVP Deep Agent for pharma marketing and sales insights over SQLite"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "deepagents>=0.3.5",
+    "langchain>=1.2.3",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.0",
+    "rich>=13.0.0",
+]
+
+[project.urls]
+Repository = "https://github.com/langchain-ai/deepagents/tree/main/examples/pharma-insights-agent"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["tools"]
+py-modules = ["agent"]
