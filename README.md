@@ -1,6 +1,6 @@
 # Pharma Insights Agent (MVP)
 
-Local terminal Deep Agent for pharma marketing and sales analysis.
+Local Deep Agent for pharma marketing and sales analysis, with both terminal and Streamlit interfaces. The Streamlit experience is branded as `DataIQ`.
 
 This MVP is intentionally simple:
 - single-user local workflow,
@@ -8,7 +8,8 @@ This MVP is intentionally simple:
 - SQLite backend,
 - orchestrator + subagents (Dexavir, Nabinix),
 - shared datasets only (no brand-unique datasets in MVP),
-- SQL tools with practical error handling.
+- SQL tools with practical error handling,
+- terminal CLI and Streamlit UI backed by the same runtime.
 
 ## What It Can Answer
 - KPI trend and change analysis (`TRx`, `NBRx`, calls, impressions, engagement).
@@ -18,10 +19,13 @@ This MVP is intentionally simple:
 
 ## Project Structure
 ```text
-pharma-insights-agent/
+pharma_data_agent/
   AGENTS.md
   agent.py
+  runtime.py
+  streamlit_app.py
   subagents/brands.yaml
+  subagents/datasets.yaml
   tools/sql_tools.py
   skills/
     rx-dataset/SKILL.md
@@ -46,7 +50,7 @@ pharma-insights-agent/
 
 1. Create environment and install:
 ```bash
-cd /Users/shyamvora/Documents/GitHub\ Repos/pharma_data_agent
+cd "/Users/shyamvora/Documents/GitHub Repos/pharma_data_agent"
 uv venv --python 3.11
 source .venv/bin/activate
 uv pip install -e .
@@ -68,17 +72,19 @@ python scripts/generate_dummy_data.py
 python scripts/build_sqlite.py
 ```
 
-5. Ask a question:
+## Terminal Usage
+
+Ask a single question:
 ```bash
 python agent.py "What is the change in engagement and impressions for Tier 1 HCPs between Q3 and Q2 of 2025 for Dexavir?"
 ```
 
-6. For full multi-turn conversation testing:
+Run interactive multi-turn mode:
 ```bash
 python agent.py --interactive
 ```
 
-7. Optional terminal visibility levels:
+Optional terminal visibility levels:
 ```bash
 # default
 python agent.py --interactive --visibility standard
@@ -89,6 +95,21 @@ python agent.py --interactive --visibility quiet
 # full tool-call detail (includes full SQL in tool call logs)
 python agent.py --interactive --visibility debug
 ```
+
+## Streamlit Usage
+
+Launch the web UI:
+```bash
+streamlit run streamlit_app.py
+```
+
+Streamlit behavior in v1:
+- runs as `DataIQ`,
+- preserves conversation state per browser session,
+- supports both light and dark themes in-app,
+- shows one live status line during execution,
+- shows the full chronological execution timeline in a collapsed `Execution details` expander after each answer,
+- uses the same DB path and agent runtime as the CLI.
 
 ## Terminal Visibility
 
@@ -127,9 +148,11 @@ LANGSMITH_TRACING=true
 LANGSMITH_PROJECT=pharma-insights-mvp
 ```
 
-2. Run the app in interactive mode for full conversation tracing:
+2. Run either interface:
 ```bash
 python agent.py --interactive
+# or
+streamlit run streamlit_app.py
 ```
 
 3. In LangSmith, verify:
@@ -149,4 +172,4 @@ Optional programmatic controls (for example custom `tracing_context` wrapping an
 - Default DB path is `data/pharma_mvp.db`.
 - Default model is `anthropic:claude-sonnet-4-5-20250929` unless `PHARMA_AGENT_MODEL` is set.
 - SQL execution is read-only (`SELECT`, `WITH`, `PRAGMA`, `EXPLAIN`).
-- Responses are configured to include both SQL query text and evidence summary.
+- CLI and Streamlit share the same runtime and agent behavior.

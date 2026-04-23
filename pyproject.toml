@@ -10,10 +10,11 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "pyyaml>=6.0.0",
     "rich>=13.0.0",
+    "streamlit",
 ]
 
 [project.urls]
-Repository = "https://github.com/langchain-ai/deepagents/tree/main/examples/pharma-insights-agent"
+Repository = "https://github.com/voralabs/pharma_data_agent"
 
 [build-system]
 requires = ["setuptools>=61.0"]
@@ -21,4 +22,4 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["tools"]
-py-modules = ["agent"]
+py-modules = ["agent", "runtime"]
