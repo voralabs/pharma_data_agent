@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import ReactECharts from "echarts-for-react";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import {
@@ -49,6 +49,15 @@ interface ArtifactEntry {
   typeLabel: string;
   title: string;
   isCurrent: boolean;
+}
+
+interface LiveTurnState {
+  question: string;
+  statusMessage: string;
+  events: TurnEvent[];
+  artifacts: Artifact[];
+  startedAt: number;
+  turnNumber?: number;
 }
 
 function createMessageId(prefix: string) {
@@ -379,35 +388,117 @@ function ExportSummary({ artifact }: { artifact: ArtifactExport }) {
 function ExecutionList({
   messages,
   selectedMessageId,
+  liveTurn,
 }: {
   messages: ChatMessage[];
   selectedMessageId: string;
+  liveTurn: LiveTurnState | null;
 }) {
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!messages.length) {
+    if (!messages.length && !liveTurn) {
       setExpandedIds([]);
       return;
     }
 
     const preferredId =
-      (selectedMessageId && messages.some((message) => message.id === selectedMessageId) ? selectedMessageId : undefined) ??
-      messages[messages.length - 1]?.id;
+      (liveTurn
+        ? "live-turn"
+        : (selectedMessageId && messages.some((message) => message.id === selectedMessageId) ? selectedMessageId : undefined) ??
+          messages[messages.length - 1]?.id);
 
     if (!preferredId) {
       return;
     }
 
     setExpandedIds((current) => (current.includes(preferredId) ? current : [preferredId, ...current]));
-  }, [messages, selectedMessageId]);
+  }, [liveTurn, messages, selectedMessageId]);
 
-  if (!messages.length) {
+  if (!messages.length && !liveTurn) {
     return <div className="artifact-empty">No execution events captured for this conversation yet.</div>;
   }
 
+  const renderEventGroup = ({
+    groupId,
+    title,
+    events,
+    meta,
+    isLive = false,
+  }: {
+    groupId: string;
+    title: string;
+    events: TurnEvent[];
+    meta: ReactNode;
+    isLive?: boolean;
+  }) => {
+    const expanded = expandedIds.includes(groupId);
+
+    return (
+      <section key={groupId} className={cn("execution-response-group", isLive ? "execution-response-group-live" : undefined)}>
+        <button
+          className="execution-response-toggle"
+          onClick={() =>
+            setExpandedIds((current) =>
+              current.includes(groupId) ? current.filter((entry) => entry !== groupId) : [groupId, ...current],
+            )
+          }
+          type="button"
+          aria-expanded={expanded}
+        >
+          <div className="execution-response-copy">
+            <div className="execution-response-title">{title}</div>
+            <div className="execution-response-meta">{meta}</div>
+          </div>
+          {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+        </button>
+        {expanded ? (
+          events.length ? (
+            <div className="execution-response-events">
+              {isLive && liveTurn?.statusMessage ? (
+                <div className="live-status-row">
+                  <span className="live-status-icon" aria-hidden="true" />
+                  <span className="live-status-text">{liveTurn.statusMessage}</span>
+                </div>
+              ) : null}
+              {events.map((event, eventIndex) => (
+                <div key={`${groupId}-${eventIndex}-${event.kind}`} className="execution-item">
+                  <div className="execution-kind">{event.kind.replaceAll("_", " ")}</div>
+                  <div className="execution-line">{event.line}</div>
+                </div>
+              ))}
+            </div>
+          ) : isLive && liveTurn?.statusMessage ? (
+            <div className="execution-response-events">
+              <div className="live-status-row">
+                <span className="live-status-icon" aria-hidden="true" />
+                <span className="live-status-text">{liveTurn.statusMessage}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="execution-response-empty">No execution events were captured for this response.</div>
+          )
+        ) : null}
+      </section>
+    );
+  };
+
   return (
     <div className="execution-list">
+      {liveTurn
+        ? renderEventGroup({
+            groupId: "live-turn",
+            title: liveTurn.turnNumber ? `Response ${liveTurn.turnNumber} in progress` : "Current response",
+            events: liveTurn.events,
+            meta: (
+              <>
+                <span>{liveTurn.events.length} steps</span>
+                {liveTurn.statusMessage ? <span>live</span> : null}
+              </>
+            ),
+            isLive: true,
+          })
+        : null}
       {messages
         .map((message, index) => ({
           message,
@@ -417,45 +508,17 @@ function ExecutionList({
         .reverse()
         .map(({ message, responseNumber }) => {
           const events = message.events ?? [];
-          const expanded = expandedIds.includes(message.id);
-
-          return (
-            <section key={message.id} className="execution-response-group">
-              <button
-                className="execution-response-toggle"
-                onClick={() =>
-                  setExpandedIds((current) =>
-                    current.includes(message.id) ? current.filter((entry) => entry !== message.id) : [message.id, ...current],
-                  )
-                }
-                type="button"
-                aria-expanded={expanded}
-              >
-                <div className="execution-response-copy">
-                  <div className="execution-response-title">Response {responseNumber}</div>
-                  <div className="execution-response-meta">
-                    <span>{events.length} steps</span>
-                    {typeof message.durationSeconds === "number" ? <span>{message.durationSeconds.toFixed(1)}s</span> : null}
-                  </div>
-                </div>
-                {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-              </button>
-              {expanded ? (
-                events.length ? (
-                  <div className="execution-response-events">
-                    {events.map((event, eventIndex) => (
-                      <div key={`${message.id}-${eventIndex}-${event.kind}`} className="execution-item">
-                        <div className="execution-kind">{event.kind.replaceAll("_", " ")}</div>
-                        <div className="execution-line">{event.line}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="execution-response-empty">No execution events were captured for this response.</div>
-                )
-              ) : null}
-            </section>
-          );
+          return renderEventGroup({
+            groupId: message.id,
+            title: `Response ${responseNumber}`,
+            events,
+            meta: (
+              <>
+                <span>{events.length} steps</span>
+                {typeof message.durationSeconds === "number" ? <span>{message.durationSeconds.toFixed(1)}s</span> : null}
+              </>
+            ),
+          });
         })}
     </div>
   );
@@ -675,7 +738,10 @@ function ConversationView({
         {isRunning ? (
           <article className="message-row message-row-assistant">
             <div className="message-bubble message-bubble-assistant message-bubble-pending">
-              <p>{liveStatus}</p>
+              <div className="live-status-row live-status-row-chat">
+                <span className="live-status-icon" aria-hidden="true" />
+                <span className="live-status-text">{liveStatus}</span>
+              </div>
             </div>
           </article>
         ) : null}
@@ -694,6 +760,7 @@ function InspectorPanel({
   datasets,
   artifactEntries,
   onArtifactSelect,
+  liveTurn,
 }: {
   messages: ChatMessage[];
   message: ChatMessage | null;
@@ -703,8 +770,10 @@ function InspectorPanel({
   datasets: DatasetMetadata[];
   artifactEntries: ArtifactEntry[];
   onArtifactSelect: (entry: ArtifactEntry) => void;
+  liveTurn: LiveTurnState | null;
 }) {
   const activeTab = selection?.tab ?? "artifacts";
+  const selectedExecutionMessageId = selection?.messageId ?? message?.id ?? "";
 
   return (
     <aside className="inspector-shell inspector-shell-inline">
@@ -723,7 +792,7 @@ function InspectorPanel({
         </TabsList>
 
         <TabsContent value="execution" className="inspector-content">
-          {!messages.length ? <div className="artifact-empty">Select an answer to inspect execution details.</div> : <ExecutionList messages={messages} selectedMessageId={message?.id ?? ""} />}
+          {!messages.length && !liveTurn ? <div className="artifact-empty">Select an answer to inspect execution details.</div> : <ExecutionList messages={messages} selectedMessageId={selectedExecutionMessageId} liveTurn={liveTurn} />}
         </TabsContent>
 
         <TabsContent value="artifacts" className="inspector-content">
@@ -771,6 +840,7 @@ export default function App() {
   });
   const [isRunning, setIsRunning] = useState(false);
   const [liveStatus, setLiveStatus] = useState("Waiting for your next question.");
+  const [liveTurn, setLiveTurn] = useState<LiveTurnState | null>(null);
   const [inspector, setInspector] = useState<InspectorSelection | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [allowInlineInspector, setAllowInlineInspector] = useState(() =>
@@ -803,6 +873,7 @@ export default function App() {
         setMessages([]);
         setSelectedMessageId("");
         setInspector(null);
+        setLiveTurn(null);
         setComposerMode("landing");
         setHealth({ status: "ready", message: "Backend online" });
       } catch (error) {
@@ -817,6 +888,10 @@ export default function App() {
 
   const assistantMessages = useMemo(
     () => messages.filter((message) => message.role === "assistant" && !message.error),
+    [messages],
+  );
+  const executionMessages = useMemo(
+    () => messages.filter((message) => message.role === "assistant"),
     [messages],
   );
   const selectedAssistant = useMemo(() => {
@@ -902,6 +977,7 @@ export default function App() {
       setMessages([]);
       setSelectedMessageId("");
       setInspector(null);
+      setLiveTurn(null);
       setComposer("");
       setComposerMode("landing");
       setLiveStatus("Fresh session ready.");
@@ -960,6 +1036,17 @@ export default function App() {
     setIsRunning(true);
     setComposerMode("docked-collapsed");
     setLiveStatus("Sending question to the analysts...");
+    setLiveTurn({
+      question,
+      statusMessage: "Sending question to the analysts...",
+      events: [],
+      artifacts: [],
+      startedAt: Date.now(),
+    });
+    if (allowInlineInspector) {
+      setInspectorOpen(true);
+    }
+    setInspector({ tab: "execution" });
 
     const pendingEvents: TurnEvent[] = [];
     const pendingArtifacts: Artifact[] = [];
@@ -973,19 +1060,61 @@ export default function App() {
         question,
         (envelope: SseEnvelope) => {
           switch (envelope.type) {
+            case "turn_started": {
+              const payload = envelope.payload as { turn_number?: number };
+              setLiveTurn((current) =>
+                current
+                  ? {
+                      ...current,
+                      turnNumber: payload.turn_number,
+                    }
+                  : current,
+              );
+              if (allowInlineInspector) {
+                setInspectorOpen(true);
+              }
+              setInspector({ tab: "execution" });
+              break;
+            }
             case "status": {
               const payload = envelope.payload as { message?: string };
               if (payload.message) {
                 setLiveStatus(payload.message);
+                setLiveTurn((current) =>
+                  current
+                    ? {
+                        ...current,
+                        statusMessage: payload.message ?? current.statusMessage,
+                      }
+                    : current,
+                );
               }
               break;
             }
             case "event": {
-              pendingEvents.push(envelope.payload as TurnEvent);
+              const event = envelope.payload as TurnEvent;
+              pendingEvents.push(event);
+              setLiveTurn((current) =>
+                current
+                  ? {
+                      ...current,
+                      events: [...current.events, event],
+                    }
+                  : current,
+              );
               break;
             }
             case "artifact": {
-              pendingArtifacts.push(envelope.payload as Artifact);
+              const artifact = envelope.payload as Artifact;
+              pendingArtifacts.push(artifact);
+              setLiveTurn((current) =>
+                current
+                  ? {
+                      ...current,
+                      artifacts: [...current.artifacts, artifact],
+                    }
+                  : current,
+              );
               break;
             }
             case "turn_completed": {
@@ -1001,7 +1130,8 @@ export default function App() {
               };
               setMessages((current) => [...current, assistantMessage]);
               setSelectedMessageId(assistantMessage.id);
-              setInspector({ messageId: assistantMessage.id, tab: "artifacts" });
+              setInspector({ messageId: assistantMessage.id, tab: "execution" });
+              setLiveTurn(null);
               setLiveStatus(`Turn ${payload.turn_number} complete in ${payload.duration_seconds.toFixed(1)}s.`);
               setIsRunning(false);
               setComposerMode("docked-collapsed");
@@ -1019,6 +1149,8 @@ export default function App() {
               };
               setMessages((current) => [...current, assistantMessage]);
               setSelectedMessageId(assistantMessage.id);
+              setInspector({ messageId: assistantMessage.id, tab: "execution" });
+              setLiveTurn(null);
               setLiveStatus("The backend reported a failure.");
               setIsRunning(false);
               setComposerMode("docked-collapsed");
@@ -1042,6 +1174,8 @@ export default function App() {
         };
         setMessages((current) => [...current, assistantMessage]);
         setSelectedMessageId(assistantMessage.id);
+        setInspector({ messageId: assistantMessage.id, tab: "execution" });
+        setLiveTurn(null);
         setLiveStatus("Request stopped.");
         setIsRunning(false);
         setComposerMode("docked-collapsed");
@@ -1056,6 +1190,8 @@ export default function App() {
         };
         setMessages((current) => [...current, assistantMessage]);
         setSelectedMessageId(assistantMessage.id);
+        setInspector({ messageId: assistantMessage.id, tab: "execution" });
+        setLiveTurn(null);
         setLiveStatus("The request could not be completed.");
         setIsRunning(false);
         setComposerMode("docked-collapsed");
@@ -1139,14 +1275,15 @@ export default function App() {
 
         {showInlineInspector ? (
           <InspectorPanel
-            messages={assistantMessages}
+            messages={executionMessages}
             message={inspectorMessage}
-            selection={inspector ?? (inspectorMessage ? { messageId: inspectorMessage.id, tab: "artifacts" } : { tab: "data" })}
+            selection={inspector ?? (liveTurn ? { tab: "execution" } : inspectorMessage ? { messageId: inspectorMessage.id, tab: "execution" } : { tab: "data" })}
             onTabChange={(tab) => setInspector((current) => ({ messageId: current?.messageId ?? inspectorMessage?.id, tab }))}
             onClose={() => setInspectorOpen(false)}
             datasets={datasets}
             artifactEntries={artifactEntries}
             onArtifactSelect={focusArtifact}
+            liveTurn={liveTurn}
           />
         ) : null}
       </main>
