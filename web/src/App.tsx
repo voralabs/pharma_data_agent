@@ -283,13 +283,6 @@ function EmptyState({
     <section className="empty-state">
       <div className="empty-state-body">
         <h1 className="empty-state-title">Explore Data</h1>
-        <div className="suggestion-row">
-          {suggestions.map((suggestion) => (
-            <button key={suggestion} className="suggestion-chip" onClick={() => onSuggestion(suggestion)} type="button">
-              {suggestion}
-            </button>
-          ))}
-        </div>
         <div className="landing-composer-shell">
           <MessageComposer
             value={composer}
@@ -301,6 +294,13 @@ function EmptyState({
             mode="landing"
             onFocus={() => {}}
           />
+        </div>
+        <div className="suggestion-row">
+          {suggestions.map((suggestion) => (
+            <button key={suggestion} className="suggestion-chip" onClick={() => onSuggestion(suggestion)} type="button">
+              {suggestion}
+            </button>
+          ))}
         </div>
       </div>
     </section>
@@ -1008,12 +1008,14 @@ export default function App() {
             <div className="topbar-title">Dexter</div>
           </div>
         </button>
-        <div className="topbar-actions">
-          <Button className="workspace-secondary-button" onClick={() => void handleNewChat()}>
-            <MessageSquarePlus className="size-4" />
-            <span>New chat</span>
-          </Button>
-        </div>
+        {hasConversation ? (
+          <div className="topbar-actions">
+            <Button className="workspace-secondary-button" onClick={() => void handleNewChat()}>
+              <MessageSquarePlus className="size-4" />
+              <span>New chat</span>
+            </Button>
+          </div>
+        ) : null}
       </header>
 
       <main

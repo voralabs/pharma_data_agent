@@ -153,7 +153,7 @@ input {
 }
 
 .suggestion-row {
-  margin: 0 0 1rem;
+  margin: 1rem 0 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -298,20 +298,20 @@ input {
   position: fixed;
   left: 0;
   bottom: 0;
-  height: 180px;
+  height: 112px;
   z-index: 14;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(244, 242, 236, 0) 0%, rgba(244, 242, 236, 0.66) 40%, rgba(244, 242, 236, 0.9) 68%, rgba(244, 242, 236, 1) 100%);
+  background: linear-gradient(180deg, rgba(244, 242, 236, 0) 0%, rgba(244, 242, 236, 0.52) 46%, rgba(244, 242, 236, 0.84) 74%, rgba(244, 242, 236, 1) 100%);
 }
 
 .conversation-top-fade {
   position: fixed;
   left: 0;
   top: 0;
-  height: 124px;
+  height: 84px;
   z-index: 14;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(244, 242, 236, 1) 0%, rgba(244, 242, 236, 0.94) 34%, rgba(244, 242, 236, 0.78) 62%, rgba(244, 242, 236, 0) 100%);
+  background: linear-gradient(180deg, rgba(244, 242, 236, 1) 0%, rgba(244, 242, 236, 0.9) 34%, rgba(244, 242, 236, 0.52) 68%, rgba(244, 242, 236, 0) 100%);
 }
 
 
@@ -747,6 +747,8 @@ input {
   border: 1px solid rgba(148, 163, 184, 0.14);
   background: rgba(255, 255, 255, 0.78);
   border-radius: 16px;
+  text-align: left;
+  align-items: stretch;
 }
 
 .execution-item {
@@ -779,6 +781,7 @@ input {
 
 .dataset-toggle-copy {
   min-width: 0;
+  text-align: left;
 }
 
 .dataset-name {
@@ -797,6 +800,8 @@ input {
 .dataset-details {
   border-top: 1px solid rgba(148, 163, 184, 0.14);
   padding: 0 0.76rem 0.76rem;
+  text-align: left;
+  align-items: stretch;
 }
 
 .dataset-description {
@@ -808,6 +813,7 @@ input {
 
 .dataset-detail-block {
   margin-top: 0.62rem;
+  text-align: left;
 }
 
 .dataset-detail-list {
@@ -816,6 +822,7 @@ input {
   color: #475569;
   font-size: 0.78rem;
   line-height: 1.4;
+  text-align: left;
 }
 
 .artifact-empty {
