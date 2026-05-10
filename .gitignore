@@ -9,3 +9,5 @@ __pycache__/
 data/pharma_mvp.db
 data/raw/
 data/exports/
+web/node_modules/
+web/dist/

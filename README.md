@@ -1,28 +1,25 @@
-# Pharma Insights Agent (MVP)
+# Pharma Insights Agent
 
-Local terminal Deep Agent for pharma marketing and sales analysis.
+Local-first pharma insights workspace with a Deep Agents backend, terminal CLI, FastAPI server, and a React web UI.
 
-This MVP is intentionally simple:
-- single-user local workflow,
-- CSV dummy data generated with realistic patterns,
-- SQLite backend,
-- orchestrator + subagents (Dexavir, Nabinix),
-- shared datasets only (no brand-unique datasets in MVP),
-- SQL tools with practical error handling.
-
-## What It Can Answer
-- KPI trend and change analysis (`TRx`, `NBRx`, calls, impressions, engagement).
-- Brand-specific and cross-period questions.
-- Schema exploration questions (table/column discovery).
-- Call plan metadata questions (for example latest cycle by brand).
+## What This App Does
+- Routes questions through a strict orchestrator + brand analyst model.
+- Answers Dexavir and Nabinix analytics, schema, metadata, and data-access questions.
+- Surfaces structured SQL previews, export artifacts, and chart candidates beside the answer.
+- Runs locally on a MacBook first, with a path to self-hosted deployment later.
 
 ## Project Structure
 ```text
-pharma-insights-agent/
+pharma_data_agent/
   AGENTS.md
   agent.py
-  subagents/brands.yaml
-  tools/sql_tools.py
+  runtime.py
+  server.py
+  subagents/
+    brands.yaml
+    datasets.yaml
+  tools/
+    sql_tools.py
   skills/
     rx-dataset/SKILL.md
     veeva-call-dataset/SKILL.md
@@ -39,114 +36,97 @@ pharma-insights-agent/
   data/
     raw/*.csv
     pharma_mvp.db
-  eval/questions.md
+  web/
+    src/
+    package.json
 ```
 
 ## Setup
 
-1. Create environment and install:
+1. Create the Python environment and install dependencies:
 ```bash
-cd /Users/shyamvora/Documents/GitHub\ Repos/pharma_data_agent
+cd "/Users/shyamvora/Documents/GitHub Repos/pharma_data_agent"
 uv venv --python 3.11
 source .venv/bin/activate
 uv pip install -e .
 ```
 
-2. Configure environment:
+2. Configure environment variables:
 ```bash
 cp .env.example .env
 # add your API key(s)
 ```
 
-3. Generate dummy CSV data:
+3. Generate and load the dummy data:
 ```bash
 python scripts/generate_dummy_data.py
-```
-
-4. Build SQLite DB from CSV files:
-```bash
 python scripts/build_sqlite.py
 ```
 
-5. Ask a question:
+4. Install the frontend dependencies:
 ```bash
-python agent.py "What is the change in engagement and impressions for Tier 1 HCPs between Q3 and Q2 of 2025 for Dexavir?"
+cd web
+npm install
+cd ..
 ```
 
-6. For full multi-turn conversation testing:
+## Run The App Locally
+
+### Terminal CLI
 ```bash
 python agent.py --interactive
 ```
 
-7. Optional terminal visibility levels:
+Optional CLI visibility modes:
 ```bash
-# default
 python agent.py --interactive --visibility standard
-
-# final answers only
 python agent.py --interactive --visibility quiet
-
-# full tool-call detail (includes full SQL in tool call logs)
 python agent.py --interactive --visibility debug
 ```
 
-## Terminal Visibility
+### Backend API
+```bash
+uvicorn server:app --reload --port 8000
+```
 
-In `standard`/`debug`, each turn prints:
-- `[TURN]` user query
-- `[ORCH]` planning/delegation/synthesis
-- `[SUBAGENT:<name>]` start/completion
-- `[TOOL]` and `[TOOL:OK|ERR]` execution events
-- `[SKILL]` skill load notices (best-effort when skill files are read)
-- `[ANSWER]` final response
-- `[AUDIT]` per-turn summary (subagents, skills, datasets touched, tools, sql count, retries, errors, duration)
-- `[AUDIT:WARN]` validation warnings (for example SQL executed without matching dataset skill loads, or `discover_schema` overuse without fallback need)
+### Web UI
+```bash
+cd web
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+## API Endpoints
+- `GET /api/health`
+- `POST /api/sessions`
+- `POST /api/sessions/{session_id}/reset`
+- `POST /api/sessions/{session_id}/turns/stream`
+
+`turns/stream` returns server-sent events with:
+- `turn_started`
+- `status`
+- `event`
+- `artifact`
+- `turn_completed`
+- `turn_failed`
+
+## Web UI Behavior
+- Left rail: active prompts and new-chat reset
+- Center: transcript and composer
+- Right rail: results, charts, execution details, exports
+- Uses structured artifacts from the backend rather than parsing markdown
+- Preserves session id and transcript in browser local storage
 
 ## Delegation Architecture
-- The orchestrator does not have direct SQL tools.
+- The orchestrator does not have SQL tools.
 - The orchestrator does not load dataset or analysis skills.
-- SQL/data work is delegated to subagents via `task`.
-- Brand-specific queries should route to `dexavir-analyst` or `nabinix-analyst`.
-- Cross-brand analytics should be split across both brand analysts and synthesized by the orchestrator.
-- Brand-agnostic analytics, schema/metadata questions, and data-access questions should also be delegated to both brand analysts and synthesized by the orchestrator.
-- Dataset skills are the default schema source for analysis queries; schema tools are fallback-only.
-- Subagents are responsible for:
-  1) dataset selection
-  2) loading matching dataset skills
-  3) SQL execution
-  4) validated response assembly
-
-## LangSmith Tracing
-
-This app supports LangSmith tracing for Deep Agents.
-
-1. Set environment variables in `.env`:
-```bash
-LANGSMITH_API_KEY=...
-LANGSMITH_TRACING=true
-LANGSMITH_PROJECT=pharma-insights-mvp
-```
-
-2. Run the app in interactive mode for full conversation tracing:
-```bash
-python agent.py --interactive
-```
-
-3. In LangSmith, verify:
-- runs appear under project `pharma-insights-mvp`,
-- one session groups multiple turns,
-- nested spans include tool calls and subagent calls,
-- SQL tool calls are visible end-to-end.
-
-## Tracing Privacy Note
-- Prompts, tool inputs, and tool outputs can be traced.
-- Do not include secrets or sensitive personal data in prompts.
-
-## Optional Tracing Controls
-Optional programmatic controls (for example custom `tracing_context` wrapping and custom env knobs for tags/metadata) are intentionally not implemented in this MVP.
+- Analytics, schema, metadata, and data-access work are delegated to brand analysts.
+- Cross-brand and brand-agnostic questions are decomposed across both brand analysts and synthesized.
+- Dataset skills remain the primary schema source; schema tools are fallback-only.
 
 ## Notes
 - Default DB path is `data/pharma_mvp.db`.
 - Default model is `anthropic:claude-sonnet-4-5-20250929` unless `PHARMA_AGENT_MODEL` is set.
-- SQL execution is read-only (`SELECT`, `WITH`, `PRAGMA`, `EXPLAIN`).
-- Responses are configured to include both SQL query text and evidence summary.
+- SQL execution remains read-only (`SELECT`, `WITH`, `PRAGMA`, `EXPLAIN`).
+- The web app expects the API at `http://localhost:8000` unless `VITE_API_BASE_URL` is set.
