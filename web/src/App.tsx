@@ -34,7 +34,6 @@ import { cn } from "@/lib/utils";
 
 type InspectorTab = "artifacts" | "execution" | "data";
 type ComposerMode = "landing" | "docked-collapsed" | "docked-expanded";
-type InspectorMode = "inline" | "drawer";
 
 interface InspectorSelection {
   messageId?: string;
@@ -377,19 +376,87 @@ function ExportSummary({ artifact }: { artifact: ArtifactExport }) {
   );
 }
 
-function ExecutionList({ events }: { events: TurnEvent[] }) {
-  if (!events.length) {
-    return <div className="artifact-empty">No execution events captured for this turn.</div>;
+function ExecutionList({
+  messages,
+  selectedMessageId,
+}: {
+  messages: ChatMessage[];
+  selectedMessageId: string;
+}) {
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!messages.length) {
+      setExpandedIds([]);
+      return;
+    }
+
+    const preferredId =
+      (selectedMessageId && messages.some((message) => message.id === selectedMessageId) ? selectedMessageId : undefined) ??
+      messages[messages.length - 1]?.id;
+
+    if (!preferredId) {
+      return;
+    }
+
+    setExpandedIds((current) => (current.includes(preferredId) ? current : [preferredId, ...current]));
+  }, [messages, selectedMessageId]);
+
+  if (!messages.length) {
+    return <div className="artifact-empty">No execution events captured for this conversation yet.</div>;
   }
 
   return (
     <div className="execution-list">
-      {events.map((event) => (
-        <div key={`${event.kind}-${event.line}`} className="execution-item">
-          <div className="execution-kind">{event.kind.replaceAll("_", " ")}</div>
-          <div className="execution-line">{event.line}</div>
-        </div>
-      ))}
+      {messages
+        .map((message, index) => ({
+          message,
+          responseNumber: index + 1,
+        }))
+        .slice()
+        .reverse()
+        .map(({ message, responseNumber }) => {
+          const events = message.events ?? [];
+          const expanded = expandedIds.includes(message.id);
+
+          return (
+            <section key={message.id} className="execution-response-group">
+              <button
+                className="execution-response-toggle"
+                onClick={() =>
+                  setExpandedIds((current) =>
+                    current.includes(message.id) ? current.filter((entry) => entry !== message.id) : [message.id, ...current],
+                  )
+                }
+                type="button"
+                aria-expanded={expanded}
+              >
+                <div className="execution-response-copy">
+                  <div className="execution-response-title">Response {responseNumber}</div>
+                  <div className="execution-response-meta">
+                    <span>{events.length} steps</span>
+                    {typeof message.durationSeconds === "number" ? <span>{message.durationSeconds.toFixed(1)}s</span> : null}
+                  </div>
+                </div>
+                {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+              </button>
+              {expanded ? (
+                events.length ? (
+                  <div className="execution-response-events">
+                    {events.map((event, eventIndex) => (
+                      <div key={`${message.id}-${eventIndex}-${event.kind}`} className="execution-item">
+                        <div className="execution-kind">{event.kind.replaceAll("_", " ")}</div>
+                        <div className="execution-line">{event.line}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="execution-response-empty">No execution events were captured for this response.</div>
+                )
+              ) : null}
+            </section>
+          );
+        })}
     </div>
   );
 }
@@ -619,28 +686,28 @@ function ConversationView({
 }
 
 function InspectorPanel({
+  messages,
   message,
   selection,
   onTabChange,
   onClose,
   datasets,
-  mode,
   artifactEntries,
   onArtifactSelect,
 }: {
+  messages: ChatMessage[];
   message: ChatMessage | null;
   selection: InspectorSelection | null;
   onTabChange: (tab: InspectorTab) => void;
   onClose: () => void;
   datasets: DatasetMetadata[];
-  mode: InspectorMode;
   artifactEntries: ArtifactEntry[];
   onArtifactSelect: (entry: ArtifactEntry) => void;
 }) {
   const activeTab = selection?.tab ?? "artifacts";
 
   return (
-    <aside className={cn("inspector-shell", mode === "drawer" ? "inspector-shell-drawer" : "inspector-shell-inline")}>
+    <aside className="inspector-shell inspector-shell-inline">
       <div className="inspector-header">
         <h2 className="inspector-title">Work Studio</h2>
         <button className="icon-button" onClick={onClose} type="button" aria-label="Close inspector">
@@ -656,7 +723,7 @@ function InspectorPanel({
         </TabsList>
 
         <TabsContent value="execution" className="inspector-content">
-          {!message ? <div className="artifact-empty">Select an answer to inspect execution details.</div> : <ExecutionList events={message.events ?? []} />}
+          {!messages.length ? <div className="artifact-empty">Select an answer to inspect execution details.</div> : <ExecutionList messages={messages} selectedMessageId={message?.id ?? ""} />}
         </TabsContent>
 
         <TabsContent value="artifacts" className="inspector-content">
@@ -706,8 +773,8 @@ export default function App() {
   const [liveStatus, setLiveStatus] = useState("Waiting for your next question.");
   const [inspector, setInspector] = useState<InspectorSelection | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
-    typeof window === "undefined" ? true : window.innerWidth >= 1100,
+  const [allowInlineInspector, setAllowInlineInspector] = useState(() =>
+    typeof window === "undefined" ? true : window.innerWidth >= 1240,
   );
   const [focusedArtifactKey, setFocusedArtifactKey] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -715,7 +782,7 @@ export default function App() {
 
   useEffect(() => {
     const handleResize = () => {
-      setIsDesktopViewport(window.innerWidth >= 1100);
+      setAllowInlineInspector(window.innerWidth >= 1240);
     };
 
     handleResize();
@@ -769,9 +836,7 @@ export default function App() {
     return assistantMessages.find((message) => message.id === inspector.messageId) ?? selectedAssistant;
   }, [assistantMessages, inspector, selectedAssistant]);
   const hasConversation = messages.length > 0;
-  const inspectorMode: InspectorMode = isDesktopViewport ? "inline" : "drawer";
-  const showInlineInspector = hasConversation && inspectorOpen && inspectorMode === "inline";
-  const showDrawerInspector = hasConversation && inspectorOpen && inspectorMode === "drawer";
+  const showInlineInspector = hasConversation && inspectorOpen && allowInlineInspector;
 
   const artifactEntries = useMemo<ArtifactEntry[]>(() => {
     const latestResponseNumber = assistantMessages.length;
@@ -1074,43 +1139,27 @@ export default function App() {
 
         {showInlineInspector ? (
           <InspectorPanel
+            messages={assistantMessages}
             message={inspectorMessage}
             selection={inspector ?? (inspectorMessage ? { messageId: inspectorMessage.id, tab: "artifacts" } : { tab: "data" })}
             onTabChange={(tab) => setInspector((current) => ({ messageId: current?.messageId ?? inspectorMessage?.id, tab }))}
             onClose={() => setInspectorOpen(false)}
             datasets={datasets}
-            mode="inline"
             artifactEntries={artifactEntries}
             onArtifactSelect={focusArtifact}
           />
         ) : null}
       </main>
 
-      {hasConversation && !inspectorOpen ? (
+      {hasConversation && allowInlineInspector && !inspectorOpen ? (
         <button
-          className={cn("studio-reopen-handle", inspectorMode === "drawer" ? "studio-reopen-handle-drawer" : "studio-reopen-handle-inline")}
+          className="studio-reopen-handle studio-reopen-handle-inline"
           onClick={() => setInspectorOpen(true)}
           type="button"
           aria-label="Open Work Studio"
         >
           <PanelRightOpen className="size-4" />
         </button>
-      ) : null}
-
-      {showDrawerInspector ? (
-        <>
-          <button className="inspector-backdrop" onClick={() => setInspectorOpen(false)} type="button" aria-label="Close inspector" />
-          <InspectorPanel
-            message={inspectorMessage}
-            selection={inspector ?? (inspectorMessage ? { messageId: inspectorMessage.id, tab: "artifacts" } : { tab: "data" })}
-            onTabChange={(tab) => setInspector((current) => ({ messageId: current?.messageId ?? inspectorMessage?.id, tab }))}
-            onClose={() => setInspectorOpen(false)}
-            datasets={datasets}
-            mode="drawer"
-            artifactEntries={artifactEntries}
-            onArtifactSelect={focusArtifact}
-          />
-        </>
       ) : null}
     </div>
   );

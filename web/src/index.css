@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --canvas-rgb: 244, 242, 236;
+  --work-studio-width: 360px;
   color: #111827;
   background: #f5f4ef;
   font-family: 'Source Sans 3', ui-sans-serif, system-ui;
@@ -165,8 +167,9 @@ input {
   background: rgba(255, 255, 255, 0.68);
   color: #334155;
   border-radius: 999px;
-  padding: 0.72rem 1rem;
-  font-size: 0.95rem;
+  padding: 0.56rem 0.82rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
@@ -297,21 +300,23 @@ input {
 .conversation-bottom-fade {
   position: fixed;
   left: 0;
+  right: 0;
   bottom: 0;
-  height: 112px;
+  height: 96px;
   z-index: 14;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(244, 242, 236, 0) 0%, rgba(244, 242, 236, 0.52) 46%, rgba(244, 242, 236, 0.84) 74%, rgba(244, 242, 236, 1) 100%);
+  background: linear-gradient(180deg, rgba(var(--canvas-rgb), 0) 0%, rgba(var(--canvas-rgb), 0.46) 28%, rgba(var(--canvas-rgb), 0.86) 62%, rgba(var(--canvas-rgb), 1) 100%);
 }
 
 .conversation-top-fade {
   position: fixed;
   left: 0;
+  right: 0;
   top: 0;
-  height: 84px;
+  height: 72px;
   z-index: 14;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(244, 242, 236, 1) 0%, rgba(244, 242, 236, 0.9) 34%, rgba(244, 242, 236, 0.52) 68%, rgba(244, 242, 236, 0) 100%);
+  background: linear-gradient(180deg, rgba(var(--canvas-rgb), 1) 0%, rgba(var(--canvas-rgb), 0.88) 34%, rgba(var(--canvas-rgb), 0.42) 70%, rgba(var(--canvas-rgb), 0) 100%);
 }
 
 
@@ -633,7 +638,7 @@ input {
   top: 5.5rem;
   right: 1.5rem;
   bottom: 1.25rem;
-  width: 360px;
+  width: var(--work-studio-width);
   height: auto;
 }
 
@@ -739,9 +744,10 @@ input {
 .execution-list {
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
+  gap: 0.38rem;
 }
 
+.execution-response-group,
 .execution-item,
 .dataset-item {
   border: 1px solid rgba(148, 163, 184, 0.14);
@@ -751,16 +757,66 @@ input {
   align-items: stretch;
 }
 
+.execution-response-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.56rem 0.68rem;
+  color: #0f172a;
+}
+
+.execution-response-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  text-align: left;
+}
+
+.execution-response-title {
+  font-family: "Space Grotesk", "Source Sans 3", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.execution-response-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.execution-response-events {
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+  padding: 0 0.48rem 0.48rem;
+}
+
 .execution-item {
-  padding: 0.6rem 0.68rem;
+  padding: 0.42rem 0.5rem;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.84);
 }
 
 .execution-line {
-  margin-top: 0.22rem;
+  margin-top: 0.14rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.74rem;
-  line-height: 1.42;
+  font-size: 0.7rem;
+  line-height: 1.34;
   color: #334155;
+}
+
+.execution-response-empty {
+  padding: 0 0.68rem 0.58rem;
+  font-size: 0.75rem;
+  color: #64748b;
 }
 
 .dataset-list {
@@ -847,13 +903,6 @@ input {
   background: rgba(148, 163, 184, 0.12);
 }
 
-.inspector-backdrop {
-  position: fixed;
-  inset: 74px 0 0 0;
-  z-index: 24;
-  background: rgba(15, 23, 42, 0.18);
-}
-
 .studio-reopen-handle {
   position: fixed;
   z-index: 24;
@@ -876,14 +925,9 @@ input {
   transform: translateY(-50%);
 }
 
-.studio-reopen-handle-drawer {
-  right: 1rem;
-  bottom: 5.6rem;
-}
-
-@media (min-width: 1100px) {
+@media (min-width: 1240px) {
   .workspace-layout-conversation-with-inspector {
-    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-columns: minmax(0, 1fr) var(--work-studio-width);
   }
 
   .conversation-shell {
@@ -893,29 +937,14 @@ input {
 
   .composer-dock-with-inspector {
     left: 2rem;
-    right: calc(360px + 2rem);
+    right: calc(var(--work-studio-width) + 2rem);
     bottom: 1.25rem;
-  }
-
-  .inspector-backdrop {
-    display: none;
   }
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1239px) {
   .topbar {
     padding: 0.9rem 1rem;
-  }
-
-  .inspector-shell-drawer {
-    position: fixed;
-    top: 74px;
-    right: 0;
-    bottom: 0;
-    width: min(420px, 100vw);
-    min-height: auto;
-    z-index: 25;
-    box-shadow: -24px 0 64px rgba(15, 23, 42, 0.16);
   }
 }
 
